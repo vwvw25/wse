@@ -1,7 +1,7 @@
 import type { QuoteRecord, BookingType } from '@/types/quote'
 import { BAND_SIZE_LABELS } from '@/lib/lineups'
 import { quoteValidityText } from '@/lib/calculations'
-import { getQuoteItems } from '@/lib/quote-items'
+import { getQuoteItems, TIME_BANDING_LINES } from '@/lib/quote-items'
 import type { QuoteItem } from '@/lib/quote-items'
 
 const BOOKING_TYPE_LABELS: Record<BookingType, string> = {
@@ -183,6 +183,10 @@ export function generateQuoteHtml(quote: QuoteRecord): string {
       html += buildPriceTable(btOptions, true)
     } else {
       html += buildPriceTable(btOptions, false)
+    }
+
+    if (bt === 'background' && inputs.show_time_banding_with_prices) {
+      html += `<p style="margin:0 0 16px;color:#555;">${TIME_BANDING_LINES.join('<br>')}</p>`
     }
 
     html += `<p style="margin:0 0 8px;font-weight:bold;">What's included</p>`

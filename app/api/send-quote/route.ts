@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createServiceClient } from '@/lib/supabase'
 import { calculate, DEFAULT_SETTINGS, quoteValidityText } from '@/lib/calculations'
-import { getQuoteItems } from '@/lib/quote-items'
+import { getQuoteItems, TIME_BANDING_LINES } from '@/lib/quote-items'
 import type { QuoteItem } from '@/lib/quote-items'
 import type { QuoteInputs, Settings, PriceOption, BookingType } from '@/types/quote'
 
@@ -122,6 +122,10 @@ function buildEmailHtml(inputs: QuoteInputs, priceOptions: PriceOption[], quoteI
         Pricing options
       </div>
       ${priceSection}
+      ${activeBookingTypes.includes('background') && inputs.show_time_banding_with_prices ? `
+      <div style="font-size:12px;color:#6b7280;line-height:1.6;margin-top:-8px;margin-bottom:16px;">
+        ${TIME_BANDING_LINES.join('<br>')}
+      </div>` : ''}
     </div>
 
     ${(inputs.selected_add_ons ?? []).length > 0 ? `

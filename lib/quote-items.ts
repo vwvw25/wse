@@ -2,6 +2,13 @@ import type { QuoteInputs, BookingType, PriceOption } from '@/types/quote'
 
 export const RIDER_LINK = 'https://drive.google.com/drive/folders/1906sIEkcO5GTmLH395oRJuy6xtERE2QZ?usp=drive_link'
 
+export const TIME_BANDING_LINES = [
+  `2 x 45 'over up to 3 hours'`,
+  `3 x 45 or 2 x 60 'over up to 4 hours'`,
+  `4 x 45 'over up to 6 hours'`,
+  `5 x 45 'over up to 8 hours'`,
+]
+
 export type QuoteItem = {
   show: boolean
   text: string

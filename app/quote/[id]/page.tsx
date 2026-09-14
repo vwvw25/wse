@@ -2,7 +2,7 @@ import React from 'react'
 import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase'
 import { calculate, DEFAULT_SETTINGS, quoteValidityText } from '@/lib/calculations'
-import { getQuoteItems, autoArrivalTime } from '@/lib/quote-items'
+import { getQuoteItems, autoArrivalTime, TIME_BANDING_LINES } from '@/lib/quote-items'
 import type { QuoteItem } from '@/lib/quote-items'
 import type { QuoteRecord, PriceOption, BookingType, Settings } from '@/types/quote'
 import AuditButton from './AuditButton'
@@ -249,6 +249,12 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
                 </>
               ) : (
                 <PriceSectionCards options={btOptions} fmt={fmt} />
+              )}
+
+              {bt === 'background' && inputs.show_time_banding_with_prices && (
+                <div style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                  {TIME_BANDING_LINES.map(line => <div key={line}>{line}</div>)}
+                </div>
               )}
 
               {/* What's included */}

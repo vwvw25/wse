@@ -28,6 +28,8 @@ function DetailsFormInner({ eventPrefill }: Props) {
   const searchParams = useSearchParams()
   const [submitting, setSubmitting] = useState(false)
   const [showValidation, setShowValidation] = useState(false)
+  const [showTimeBandingModal, setShowTimeBandingModal] = useState(false)
+  const [timeCheckDismissed, setTimeCheckDismissed] = useState(false)
   const [addOns, setAddOns] = useState<AddOn[]>([])
   const [selectedAddOns, setSelectedAddOns] = useState<Map<string, SelectedAddOn>>(new Map())
 
@@ -376,7 +378,15 @@ function DetailsFormInner({ eventPrefill }: Props) {
   )
   const canSubmit = activeBookingTypes.size > 0 && bookingTypesMissingSets.length === 0
 
-  async function handleSubmit() {
+  function handleSubmit() {
+    if (!timeCheckDismissed && !form.show_time_banding_with_prices && (!form.start_time || !form.finish_time)) {
+      setShowTimeBandingModal(true)
+      return
+    }
+    submitQuote()
+  }
+
+  async function submitQuote(overrideShowTimeBanding?: boolean) {
     if (!canSubmit) {
       setShowValidation(true)
       return
@@ -386,6 +396,7 @@ function DetailsFormInner({ eventPrefill }: Props) {
       const primaryType = [...activeBookingTypes][0] as BookingType | undefined
       const inputs: QuoteInputs = {
         ...(form as QuoteInputs),
+        show_time_banding_with_prices: overrideShowTimeBanding ?? form.show_time_banding_with_prices ?? false,
         selected_add_ons: Array.from(selectedAddOns.values()),
         venue_postcode: venuePostcode || null,
         venue_name: form.venue_name_tbc ? 'TBC' : form.venue_name ?? null,
@@ -678,6 +689,15 @@ function DetailsFormInner({ eventPrefill }: Props) {
                           Select at least one set option for {BOOKING_TYPE_LABELS[bt]}.
                         </p>
                       )}
+                      {bt === 'background' && (
+                        <div style={{ marginTop: 12 }}>
+                          <InlineCheck
+                            label="Show time banding with prices"
+                            active={!!form.show_time_banding_with_prices}
+                            onClick={() => toggleBool('show_time_banding_with_prices')}
+                          />
+                        </div>
+                      )}
                     </>
                   )
                 })()}
@@ -952,6 +972,76 @@ function DetailsFormInner({ eventPrefill }: Props) {
               : 'Select at least one "Number of sets" option above for each booking type.'}
           </p>
         )}
+      </div>
+      {showTimeBandingModal && (
+        <TimeBandingModal
+          missingStart={!form.start_time}
+          missingFinish={!form.finish_time}
+          onNo={() => {
+            setShowTimeBandingModal(false)
+            setTimeCheckDismissed(true)
+            submitQuote(false)
+          }}
+          onYes={() => {
+            setShowTimeBandingModal(false)
+            setTimeCheckDismissed(true)
+            set('show_time_banding_with_prices', true)
+            submitQuote(true)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function TimeBandingModal({ missingStart, missingFinish, onYes, onNo }: {
+  missingStart: boolean; missingFinish: boolean; onYes: () => void; onNo: () => void
+}) {
+  const missingLabel = missingStart && missingFinish
+    ? 'start time or end time'
+    : missingStart ? 'start time' : 'end time'
+  return (
+    <div style={{
+      position: 'fixed', inset: 0, zIndex: 1100,
+      background: 'rgba(0,0,0,0.6)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }}>
+      <div style={{
+        width: 420, background: 'var(--bg)', borderRadius: 'var(--radius-lg)',
+        padding: 24, boxShadow: '0 24px 64px rgba(0,0,0,0.3)',
+      }}>
+        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginBottom: 8 }}>
+          No {missingLabel} provided
+        </div>
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 20, lineHeight: 1.5 }}>
+          Show time banding with prices?
+        </div>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            onClick={onNo}
+            style={{
+              padding: '8px 16px', fontSize: 13, fontWeight: 500,
+              background: 'transparent', border: '0.5px solid var(--border-hover)',
+              color: 'var(--text-secondary)', borderRadius: 'var(--radius-md)',
+              cursor: 'pointer', fontFamily: 'var(--font)',
+            }}
+          >
+            No
+          </button>
+          <button
+            type="button"
+            onClick={onYes}
+            style={{
+              padding: '8px 16px', fontSize: 13, fontWeight: 500,
+              background: 'var(--text)', border: 'none',
+              color: 'var(--bg)', borderRadius: 'var(--radius-md)',
+              cursor: 'pointer', fontFamily: 'var(--font)',
+            }}
+          >
+            Yes
+          </button>
+        </div>
       </div>
     </div>
   )

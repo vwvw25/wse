@@ -62,6 +62,7 @@ export interface QuoteInputs {
   is_custom_arrival_time: boolean
   is_load_out_at_finish: boolean
   give_custom_and_standard?: boolean
+  show_time_banding_with_prices?: boolean
 
   // Step 2 — Venue constraints
   is_boat: boolean
