@@ -262,6 +262,44 @@ export async function deleteEvent(eventId: string) {
   redirect('/admin/events')
 }
 
+// Columns carried over when duplicating an event. Deliberately left out: status
+// (new copy starts as an enquiry), contract, raw_email and rider_status — these
+// belong to the original booking. Quotes, invoices, musicians, set lists, notes
+// and activity are not copied either.
+const DUPLICATED_EVENT_COLUMNS = [
+  'client_id', 'is_agency', 'agency_name', 'agent_name', 'agent_first_name', 'agent_surname',
+  'client_email', 'client_phone', 'source', 'source_job_url',
+  'event_date', 'event_type', 'venue_name', 'venue_postcode', 'venue_address', 'location',
+  'arrival_time', 'start_time', 'finish_time', 'load_out_time', 'guests',
+  'request_details', 'food', 'food_notes', 'dress_code', 'dress_code_template_id', 'id_required',
+  'booked_band_template_id', 'booked_lineup', 'booked_sets', 'booked_band_size', 'booked_fee',
+  'av_provided_by', 'av_rider_id', 'av_setup_id',
+  'travel_method', 'parking_type', 'round_trip_miles', 'congestion_charge_required',
+].join(', ')
+
+export async function duplicateEvent(eventId: string) {
+  const supabase = createServiceClient()
+
+  const { data: source, error: fetchError } = await supabase
+    .from('events')
+    .select(DUPLICATED_EVENT_COLUMNS)
+    .eq('id', eventId)
+    .single()
+
+  if (fetchError || !source) throw fetchError ?? new Error('Event not found')
+
+  const { data, error } = await supabase
+    .from('events')
+    .insert({ ...(source as unknown as Record<string, unknown>), status: 'enquiry' })
+    .select('id')
+    .single()
+
+  if (error) throw error
+
+  revalidatePath('/admin/events')
+  redirect(`/admin/events/${data.id}/edit`)
+}
+
 export interface UpdateEventData {
   is_agency: boolean
   agency_name: string | null

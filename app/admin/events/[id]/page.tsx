@@ -7,6 +7,7 @@ import type { Invoice, InvoiceLineItem, InvoiceSettings, Client } from '@/types/
 import StatusSelect from '../StatusSelect'
 import EventMusiciansClient from './musicians/EventMusiciansClient'
 import CopyEventDetailsButton from './CopyEventDetailsButton'
+import DuplicateEventButton from './DuplicateEventButton'
 import ContractSection from './ContractSection'
 import BookingDetailsSection from './BookingDetailsSection'
 import InvoiceSection from './InvoiceSection'
@@ -445,6 +446,7 @@ export default async function EventDetailPage({
           >
             Edit
           </a>
+          <DuplicateEventButton eventId={event.id} />
           <a
             href={`/admin/events/${event.id}/email`}
             style={{

@@ -4,13 +4,14 @@ An `events` row is the spine of the whole app — quotes, invoices, musician boo
 
 ## Creation
 
-Three paths, same destination (`events` row + redirect to `/admin/events/[id]`):
+Four paths, same destination (`events` row + redirect to `/admin/events/[id]`):
 
 | Path | File | Notes |
 |---|---|---|
 | Manual | [app/admin/events/new/NewEventForm.tsx](../../app/admin/events/new/NewEventForm.tsx) → `createEvent` in [actions.ts](../../app/admin/events/actions.ts) | Full manual form, defaults `status: 'enquiry'` |
 | From parsed email | [email-agent-flow.md](email-agent-flow.md) → `saveEvent` in [email-to-quote/actions.ts](../../app/admin/email-to-quote/actions.ts) | Always `status: 'enquiry'`; also creates a `quote_requests` row |
-| Duplicated from another event | `/quote/new?event=<id>` (see [quote-flow.md](quote-flow.md)) | Not a new event — reuses the existing `events` row as prefill for a new quote |
+| Duplicate event | **Duplicate** button on the event page ([DuplicateEventButton.tsx](../../app/admin/events/[id]/DuplicateEventButton.tsx)) → `duplicateEvent` in [actions.ts](../../app/admin/events/actions.ts) | Copies the `DUPLICATED_EVENT_COLUMNS` allowlist (client, venue, date/timings, requirements, dress code, booked lineup/fee, AV, travel) into a new row with `status: 'enquiry'`; `contract`, `raw_email`, `rider_status` and all child rows (quotes, invoices, musicians, set lists, notes, activity) are *not* copied. Redirects to the new event's edit page. No duplicate-detection check (the copy is intentionally a near-duplicate). A new column on `events` must be added to the allowlist if it should carry over |
+| New quote from an existing event | `/quote/new?event=<id>` (see [quote-flow.md](quote-flow.md)) | Not a new event — reuses the existing `events` row as prefill for a new quote |
 
 **Duplicate detection**: both the manual form and email-to-quote flow call `findPotentialDuplicateEvents` ([lib/duplicate-events.ts](../../lib/duplicate-events.ts)) before saving. It matches on same `event_date` **and** (same venue name/postcode OR same client email/agency/agent), excluding already-`cancelled`/`client_declined` events — same date alone isn't enough since multiple genuine bookings can share a date. A match surfaces [DuplicateWarningModal.tsx](../../app/admin/events/DuplicateWarningModal.tsx) with links to the existing event(s); the user can "Create anyway".
 
