@@ -2,7 +2,7 @@ import React from 'react'
 import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase'
 import { calculate, DEFAULT_SETTINGS, quoteValidityText } from '@/lib/calculations'
-import { getQuoteItems, autoArrivalTime, TIME_BANDING_LINES } from '@/lib/quote-items'
+import { getQuoteItems, autoArrivalTime, TIME_BANDING_LINES, waitingTimeNote } from '@/lib/quote-items'
 import type { QuoteItem } from '@/lib/quote-items'
 import type { QuoteRecord, PriceOption, BookingType, Settings } from '@/types/quote'
 import AuditButton from './AuditButton'
@@ -214,6 +214,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           const paEngineerRate = quote.settings_snapshot?.pa_sound_engineer_rate ?? 0
           const { inclusions, requirements } = getQuoteItems(inputs, bt, bookingTypes, btOptions, paEngineerRate)
           const showDual = !!inputs.give_custom_and_standard && btOptions.some(o => o.waiting_cost > 0)
+          const waitingNote = waitingTimeNote(btOptions, calculated)
 
           const renderItem = (item: QuoteItem) => (
             <>{item.text}{item.link && <a href={item.link.href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>{item.link.text}</a>}{item.linkSuffix}</>
@@ -292,6 +293,18 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
                   ))}
                 </ul>
               </Card>
+
+              {/* Good to know */}
+              {waitingNote && (
+                <Card label="Good to know">
+                  <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <li style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                      <span style={{ color: 'var(--text-secondary)', marginTop: 1, flexShrink: 0 }}>·</span>
+                      <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>{waitingNote}</span>
+                    </li>
+                  </ul>
+                </Card>
+              )}
             </div>
           )
         })}

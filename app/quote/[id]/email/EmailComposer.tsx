@@ -1,8 +1,9 @@
 'use client'
 
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import type { EmailTemplate, EventRecord, WhySuitedTemplate } from '@/types/quote'
 import { gmailBodyStyle } from '@/lib/email-style'
+import InsertTemplateModal from './InsertTemplateModal'
 
 interface Props {
   templates: EmailTemplate[]
@@ -82,6 +83,50 @@ function CopyIcon() {
   )
 }
 
+function PencilIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+    </svg>
+  )
+}
+
+// Small pencil button with an "Insert template" tooltip on hover.
+function InsertTemplateButton({ onClick }: { onClick: () => void }) {
+  const [hover, setHover] = useState(false)
+  return (
+    <div style={{ position: 'relative' }}>
+      <button
+        onMouseDown={e => e.preventDefault()} // keep the cursor position in the email body
+        onClick={onClick}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        aria-label="Insert template"
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          width: 30, height: 30,
+          background: hover ? 'var(--bg-secondary)' : 'var(--bg)',
+          color: 'var(--text-secondary)',
+          border: '0.5px solid var(--border)', borderRadius: 'var(--radius-sm)',
+          cursor: 'pointer', boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+        }}
+      >
+        <PencilIcon />
+      </button>
+      {hover && (
+        <div style={{
+          position: 'absolute', bottom: 'calc(100% + 6px)', left: '50%', transform: 'translateX(-50%)',
+          padding: '4px 8px', fontSize: 11, fontWeight: 500, whiteSpace: 'nowrap',
+          background: 'var(--text)', color: 'var(--bg)', borderRadius: 4, pointerEvents: 'none',
+        }}>
+          Insert template
+        </div>
+      )}
+    </div>
+  )
+}
+
 function CopyIconButton({ onClick, copied, style }: { onClick: () => void; copied: boolean; style?: React.CSSProperties }) {
   return (
     <button
@@ -104,8 +149,14 @@ function CopyIconButton({ onClick, copied, style }: { onClick: () => void; copie
   )
 }
 
-export default function EmailComposer({ templates, whySuitedTemplates, whySuitedPrompt, enquiryEmail, event, quoteHtml, bookingDetailsHtml, quoteId }: Props) {
-  const [selected, setSelected] = useState<EmailTemplate | null>(templates[0] ?? null)
+export default function EmailComposer({ templates: initialTemplates, whySuitedTemplates, whySuitedPrompt, enquiryEmail, event, quoteHtml, bookingDetailsHtml, quoteId }: Props) {
+  const [templates, setTemplates] = useState<EmailTemplate[]>(initialTemplates)
+  const [selected, setSelected] = useState<EmailTemplate | null>(initialTemplates[0] ?? null)
+  const [insertOpen, setInsertOpen] = useState(false)
+  // The email body is editable; this holds the live editor and the last cursor
+  // position inside it so "Insert template" drops text where Victoria was typing.
+  const editorRef = useRef<HTMLDivElement | null>(null)
+  const savedRangeRef = useRef<Range | null>(null)
   const [search, setSearch] = useState('')
   const [copied, setCopied] = useState(false)
   const [promptOpen, setPromptOpen] = useState(false)
@@ -118,10 +169,53 @@ export default function EmailComposer({ templates, whySuitedTemplates, whySuited
     return fillTemplate(toDisplayHtml(selected.body), event, quoteHtml, bookingDetailsHtml, whySuitedTemplates)
   }, [selected, event, quoteHtml, bookingDetailsHtml, whySuitedTemplates])
 
+  // Stable object so re-renders (copy state, modals) don't reset the editable body —
+  // React re-applies dangerouslySetInnerHTML whenever the prop object changes.
+  const editorHtml = useMemo(() => ({ __html: filledHtml }), [filledHtml])
+
   const filledSubject = useMemo(() => {
     if (!selected?.subject) return ''
     return fillTemplate(selected.subject, event, quoteHtml, bookingDetailsHtml, whySuitedTemplates)
   }, [selected, event, quoteHtml, bookingDetailsHtml, whySuitedTemplates])
+
+  const fill = useCallback(
+    (body: string) => fillTemplate(body, event, quoteHtml, bookingDetailsHtml, whySuitedTemplates),
+    [event, quoteHtml, bookingDetailsHtml, whySuitedTemplates],
+  )
+
+  // Switching template resets the editor to that template's filled body.
+  useEffect(() => { savedRangeRef.current = null }, [selected?.id])
+
+  useEffect(() => {
+    function onSelectionChange() {
+      const sel = window.getSelection()
+      const editor = editorRef.current
+      if (!sel || sel.rangeCount === 0 || !editor) return
+      const range = sel.getRangeAt(0)
+      if (editor.contains(range.commonAncestorContainer)) savedRangeRef.current = range.cloneRange()
+    }
+    document.addEventListener('selectionchange', onSelectionChange)
+    return () => document.removeEventListener('selectionchange', onSelectionChange)
+  }, [])
+
+  function insertHtml(html: string) {
+    const editor = editorRef.current
+    setInsertOpen(false)
+    if (!editor) return
+    editor.focus()
+    const sel = window.getSelection()
+    if (!sel) return
+    let range = savedRangeRef.current
+    if (!range || !editor.contains(range.commonAncestorContainer)) {
+      // No cursor in the email yet — append at the end.
+      range = document.createRange()
+      range.selectNodeContents(editor)
+      range.collapse(false)
+    }
+    sel.removeAllRanges()
+    sel.addRange(range)
+    document.execCommand('insertHTML', false, html)
+  }
 
   // Which blurb the Generate modal is currently using.
   const [promptWsId, setPromptWsId] = useState('')
@@ -156,13 +250,14 @@ export default function EmailComposer({ templates, whySuitedTemplates, whySuited
   }
 
   async function handleCopy() {
+    const currentHtml = editorRef.current?.innerHTML ?? filledHtml
     try {
       await navigator.clipboard.write([
-        new ClipboardItem({ 'text/html': new Blob([filledHtml], { type: 'text/html' }) }),
+        new ClipboardItem({ 'text/html': new Blob([currentHtml], { type: 'text/html' }) }),
       ])
     } catch {
       const tmp = document.createElement('div')
-      tmp.innerHTML = filledHtml
+      tmp.innerHTML = currentHtml
       await navigator.clipboard.writeText(tmp.innerText)
     }
     setCopied(true)
@@ -276,23 +371,38 @@ export default function EmailComposer({ templates, whySuitedTemplates, whySuited
                   <CopyIconButton onClick={handleCopy} copied={copied} />
                 </div>
                 <div
+                  key={selected.id}
+                  ref={editorRef}
+                  contentEditable
+                  suppressContentEditableWarning
                   style={{
                     background: '#fff', border: '0.5px solid var(--border)',
                     borderRadius: 'var(--radius-lg)', padding: '32px 40px',
-                    color: '#111',
+                    color: '#111', outline: 'none',
                     ...gmailBodyStyle,
                     boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
                   }}
-                  dangerouslySetInnerHTML={{ __html: filledHtml }}
+                  dangerouslySetInnerHTML={editorHtml}
                 />
-                <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: 8, marginTop: 12 }}>
                   <CopyIconButton onClick={handleCopy} copied={copied} />
+                  <InsertTemplateButton onClick={() => setInsertOpen(true)} />
                 </div>
               </div>
             </div>
           </>
         )}
       </div>
+
+      {insertOpen && (
+        <InsertTemplateModal
+          templates={templates}
+          fill={fill}
+          onInsert={insertHtml}
+          onTemplatesChange={setTemplates}
+          onClose={() => setInsertOpen(false)}
+        />
+      )}
 
       {promptOpen && (
         <div

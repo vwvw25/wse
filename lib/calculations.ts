@@ -20,11 +20,10 @@ function minutesToHours(mins: number): number {
   return mins / 60
 }
 
+// Solo base fee = singer fee × this, before the set multiplier (used in place of the business margin)
+export const SOLO_FEE_MULTIPLIER = 1.5
+
 function getSumFees(inputs: QuoteInputs, bandType: BandType, bandSize: BandSize): number {
-  // Solo uses its own dedicated fee; fall back to singer_fee for quotes saved before solo_fee existed
-  if (bandSize === 'solo') {
-    return (inputs.solo_fee ?? 0) || (inputs.singer_fee ?? 0)
-  }
   const keys = MUSICIAN_FEE_KEYS[bandType]?.[bandSize] ?? []
   return keys.reduce((sum, k) => sum + ((inputs[k] as number) ?? 0), 0)
 }
@@ -303,8 +302,8 @@ export function calculate(inputs: QuoteInputs, settings: Settings): QuoteCalcula
       for (const cfg of orderedConfigs) {
         const mult = inputs.override_set_multiplier ? 1 : SET_MULTIPLIER_MAP[cfg]
         const margin = inputs.override_business_margin ? 1 : settings.business_margin
-        // Solo is priced as a flat fee (the "Solo fee" input) — no set multiplier or margin applied
-        const perf_fee = size === 'solo' ? sumFees : sumFees * mult * margin
+        // Solo: singer fee × 1.5 × set multiplier (the 1.5 replaces the business margin)
+        const perf_fee = size === 'solo' ? sumFees * SOLO_FEE_MULTIPLIER * mult : sumFees * mult * margin
 
         // Per-option waiting time:
         // total_package_hours = this option's package hours + pre_start_time
@@ -359,6 +358,8 @@ export function calculate(inputs: QuoteInputs, settings: Settings): QuoteCalcula
           total_price: total,
           standard_total_price: standard_total,
           waiting_cost: opt_waiting_total,
+          waiting_hours_before_midnight: opt_waiting_before,
+          waiting_hours_after_midnight: opt_waiting_after,
           line_up: lineUp,
         })
       }

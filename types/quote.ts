@@ -96,7 +96,6 @@ export interface QuoteInputs {
   trombone_fee: number
   trumpet_fee: number
   singer_2_fee: number
-  solo_fee: number  // fee used for the Solo option (falls back to singer_fee when unset)
   override_set_multiplier: boolean  // when true, price options skip the set multiplier (treat as 1.0)
   override_business_margin: boolean  // when true, price options skip the business margin (treat as 1.0)
 
@@ -177,6 +176,10 @@ export interface PriceOption {
   total_price: number
   standard_total_price: number   // total_price minus waiting time and after-midnight costs
   waiting_cost: number           // waiting time + after-midnight cost for this option
+  // Optional: quotes saved before these were added only have the top-level
+  // QuoteCalculated.waiting_time_hours_* figures.
+  waiting_hours_before_midnight?: number
+  waiting_hours_after_midnight?: number
   line_up: string
 }
 

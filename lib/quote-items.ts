@@ -1,4 +1,4 @@
-import type { QuoteInputs, BookingType, PriceOption } from '@/types/quote'
+import type { QuoteInputs, BookingType, PriceOption, QuoteCalculated } from '@/types/quote'
 
 export const RIDER_LINK = 'https://drive.google.com/drive/folders/1906sIEkcO5GTmLH395oRJuy6xtERE2QZ?usp=drive_link'
 
@@ -8,6 +8,35 @@ export const TIME_BANDING_LINES = [
   `4 x 45 'over up to 6 hours'`,
   `5 x 45 'over up to 8 hours'`,
 ]
+
+type WaitingTimeTotals = Pick<QuoteCalculated, 'waiting_time_cost' | 'waiting_time_hours_before_midnight' | 'waiting_time_hours_after_midnight'>
+
+// "Good to know" note shown on a quote whenever its price includes waiting time,
+// worded for whether that waiting falls before midnight, after it, or both.
+// Returns null when there's no waiting time. `totals` is the quote-level
+// fallback for options saved before per-option waiting hours existed.
+export function waitingTimeNote(options: PriceOption[], totals?: WaitingTimeTotals | null): string | null {
+  let before = false
+  let after = false
+  const withWaiting = options.filter(o => (o.waiting_cost ?? 0) > 0)
+  if (withWaiting.length > 0) {
+    for (const o of withWaiting) {
+      before ||= (o.waiting_hours_before_midnight ?? totals?.waiting_time_hours_before_midnight ?? 0) > 0
+      after ||= (o.waiting_hours_after_midnight ?? totals?.waiting_time_hours_after_midnight ?? 0) > 0
+    }
+  } else if ((totals?.waiting_time_cost ?? 0) > 0) {
+    before = (totals?.waiting_time_hours_before_midnight ?? 0) > 0
+    after = (totals?.waiting_time_hours_after_midnight ?? 0) > 0
+  } else {
+    return null
+  }
+
+  const when = before && after ? ' before and after midnight'
+    : before ? ' before midnight'
+    : after ? ' after midnight'
+    : ''
+  return `Your quote includes waiting time${when}. If you need to reduce the quote and your timings are flexible, let us know and we can reduce the quote.`
+}
 
 export type QuoteItem = {
   show: boolean

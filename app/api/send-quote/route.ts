@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createServiceClient } from '@/lib/supabase'
 import { calculate, DEFAULT_SETTINGS, quoteValidityText } from '@/lib/calculations'
-import { getQuoteItems, TIME_BANDING_LINES } from '@/lib/quote-items'
+import { getQuoteItems, TIME_BANDING_LINES, waitingTimeNote } from '@/lib/quote-items'
 import type { QuoteItem } from '@/lib/quote-items'
 import type { QuoteInputs, Settings, PriceOption, BookingType } from '@/types/quote'
 
@@ -50,6 +50,7 @@ function buildEmailHtml(inputs: QuoteInputs, priceOptions: PriceOption[], quoteI
   }
 
   const showDual = !!inputs.give_custom_and_standard && priceOptions.some(o => (o.waiting_cost ?? 0) > 0)
+  const waitingNote = waitingTimeNote(priceOptions)
 
   const addOnRows = (inputs.selected_add_ons ?? []).map(a => `
     <tr>
@@ -170,6 +171,20 @@ function buildEmailHtml(inputs: QuoteInputs, priceOptions: PriceOption[], quoteI
         </li>`).join('')}
       </ul>
     </div>
+
+    ${waitingNote ? `
+    <!-- Good to know -->
+    <div style="padding:24px 32px 0;">
+      <div style="font-size:11px;font-weight:500;color:#6b7280;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">
+        Good to know
+      </div>
+      <ul style="margin:0;padding:0;list-style:none;">
+        <li style="display:flex;gap:10px;padding:5px 0;font-size:13px;color:#374151;line-height:1.5;">
+          <span style="color:#9ca3af;flex-shrink:0;">&middot;</span>
+          <span>${waitingNote}</span>
+        </li>
+      </ul>
+    </div>` : ''}
 
     <!-- View online link -->
     <div style="padding:28px 32px;">

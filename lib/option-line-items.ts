@@ -1,4 +1,5 @@
 import type { PriceOption, QuoteInputs, Settings } from '@/types/quote'
+import { SOLO_FEE_MULTIPLIER } from './calculations'
 
 const PKG_HOURS: Record<string, number> = { '1x60': 3, '2x45': 3, '3x45': 4, '4x45': 6, '5x45': 8 }
 // 1x60 uses the same multiplier as 2x45 (it's a display alias for the minimum package)
@@ -20,7 +21,7 @@ export function optionLineItems(opt: PriceOption, inp: QuoteInputs, s: Settings,
   items.push({
     label: 'Performance fee',
     formula: opt.band_size === 'solo'
-      ? `£${Math.round(opt.sum_musician_fees)} flat (Solo fee)`
+      ? `£${Math.round(opt.sum_musician_fees)} × ${SOLO_FEE_MULTIPLIER} (solo) × ${setMultiplier}`
       : `£${Math.round(opt.sum_musician_fees)} × ${setMultiplier} × ${margin}`,
     value: opt.performance_fee,
   })

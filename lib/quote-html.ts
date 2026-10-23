@@ -1,7 +1,7 @@
 import type { QuoteRecord, BookingType } from '@/types/quote'
 import { BAND_SIZE_LABELS } from '@/lib/lineups'
 import { quoteValidityText } from '@/lib/calculations'
-import { getQuoteItems, TIME_BANDING_LINES } from '@/lib/quote-items'
+import { getQuoteItems, TIME_BANDING_LINES, waitingTimeNote } from '@/lib/quote-items'
 import type { QuoteItem } from '@/lib/quote-items'
 
 const BOOKING_TYPE_LABELS: Record<BookingType, string> = {
@@ -200,6 +200,14 @@ export function generateQuoteHtml(quote: QuoteRecord): string {
     requirements.filter(r => r.show).forEach(item => { html += `<li style="margin-bottom:4px;">– ${renderItemHtml(item)}</li>` })
     addonRequirements.forEach(addon => { html += `<li style="margin-bottom:4px;">– ${addon.requirement_text}</li>` })
     html += `</ul>`
+
+    const waitingNote = waitingTimeNote(btOptions, calculated)
+    if (waitingNote) {
+      html += `<p style="margin:0 0 8px;font-weight:bold;">Good to know</p>`
+      html += `<ul style="margin:0 0 16px;padding-left:0;list-style:none;">`
+      html += `<li style="margin-bottom:4px;">– ${waitingNote}</li>`
+      html += `</ul>`
+    }
   }
 
   html += HR
