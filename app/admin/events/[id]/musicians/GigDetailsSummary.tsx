@@ -2,16 +2,18 @@
 
 import React, { useState } from 'react'
 import type { EventMusician } from '@/types/musicians'
-import { buildGigDetailRows, gigDetailsText, type GigDetailsInput } from '@/lib/gig-details'
+import { buildGigDetailRows, gigDetailsTextWithNotes, cleanNotes, type GigDetailsInput } from '@/lib/gig-details'
 
 // The booking-request email's grey box, minus "Your role", laid out for copying
 // into a WhatsApp message before a formal booking request goes out.
 
 export default function GigDetailsSummary({
   details,
+  notes,
   slots,
 }: {
   details: Omit<GigDetailsInput, 'role' | 'fee'>
+  notes: string | null
   slots: EventMusician[]
 }) {
   // Fee is per slot, so let the fee row follow whichever slot it's being sent for.
@@ -23,7 +25,7 @@ export default function GigDetailsSummary({
   const rows = buildGigDetailRows({ ...details, fee: selected ? selected.fee : null })
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(gigDetailsText(rows))
+    await navigator.clipboard.writeText(gigDetailsTextWithNotes(rows, notes))
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -84,6 +86,12 @@ export default function GigDetailsSummary({
             ))}
           </tbody>
         </table>
+        {cleanNotes(notes) && (
+          <div style={{ marginTop: 10, paddingTop: 10, borderTop: '0.5px solid var(--border)' }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Notes</div>
+            <div style={{ fontSize: 13, color: 'var(--text)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{cleanNotes(notes)}</div>
+          </div>
+        )}
       </div>
     </div>
   )

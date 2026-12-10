@@ -56,3 +56,37 @@ export function buildGigDetailRows(g: GigDetailsInput): GigDetailRow[] {
 export function gigDetailsText(rows: GigDetailRow[]): string {
   return rows.map(r => `*${r.label}:* ${r.value}`).join('\n')
 }
+
+// ── Notes for musicians (events.musician_notes) ──────────────────────────────
+// Free text added on the event Musicians tab. Goes out under the details box in
+// the invite, reminder and confirmation emails, and on the availability page.
+
+export function escapeHtml(s: string) {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export function cleanNotes(notes: string | null | undefined): string | null {
+  const t = (notes ?? '').trim()
+  return t ? t : null
+}
+
+/** Email block for the notes, or '' when there are none. */
+export function musicianNotesEmailHtml(notes: string | null | undefined): string {
+  const n = cleanNotes(notes)
+  if (!n) return ''
+  return `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:16px 20px;margin-bottom:24px;">
+        <div style="font-size:12px;font-weight:600;color:#92400e;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Notes</div>
+        <div style="font-size:13px;color:#111827;line-height:1.5;">${escapeHtml(n).replace(/\n/g, '<br>')}</div>
+      </div>`
+}
+
+/** WhatsApp text including notes, if any. */
+export function gigDetailsTextWithNotes(rows: GigDetailRow[], notes: string | null | undefined): string {
+  const n = cleanNotes(notes)
+  return gigDetailsText(rows) + (n ? `\n\n*Notes:*\n${n}` : '')
+}

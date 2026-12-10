@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase'
 import { sendEmail } from '@/lib/send-email'
+import { musicianNotesEmailHtml } from '@/lib/gig-details'
 import { musicianFullName } from '@/types/musicians'
 import { logEventActivity } from '@/lib/event-activity'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -131,6 +132,7 @@ function buildConfirmationEmail({
   lineup,
   sets,
   food,
+  notes,
   dietaryRequirements,
   googleCalUrl,
   icalUrl,
@@ -150,6 +152,7 @@ function buildConfirmationEmail({
   lineup: string | null
   sets: string | null
   food: 'yes' | 'no' | 'tbc'
+  notes?: string | null
   dietaryRequirements: string[]
   googleCalUrl: string
   icalUrl: string
@@ -199,6 +202,8 @@ function buildConfirmationEmail({
           </tr>`).join('')}
         </table>
       </div>
+
+      ${musicianNotesEmailHtml(notes)}
 
       <p style="font-size:13px;color:#374151;margin:0 0 20px;">
         Add this event to your calendar:
@@ -420,6 +425,7 @@ export async function POST(req: NextRequest) {
       if (adminEmail) {
         await sendEmail({
           type: 'admin_notification',
+          eventId: event.id as string,
           to: adminEmail,
           subject: `${musicianName} has ${availability === 'yes' ? 'accepted' : 'declined'} — ${formatDate(event.event_date as string | null)}${event.venue_name ? `, ${event.venue_name as string}` : ''}`,
           html: buildAdminNotificationEmail({
@@ -467,6 +473,7 @@ export async function POST(req: NextRequest) {
 
         await sendEmail({
           type: 'confirmation',
+          eventId: event.id as string,
           to: musician.email as string,
           recipientName: musicianName,
           subject: `Gig confirmed — ${formatDate(event.event_date as string | null)}`,
@@ -485,6 +492,7 @@ export async function POST(req: NextRequest) {
             lineup: (event.booked_lineup as string | null) ?? null,
             sets: (event.booked_sets as string | null) ?? null,
             food: (event.food as 'yes' | 'no' | 'tbc' | null) ?? 'tbc',
+            notes: (event.musician_notes as string | null) ?? null,
             dietaryRequirements: (musician?.dietary_requirements as string[] | null) ?? [],
             googleCalUrl,
             icalUrl,

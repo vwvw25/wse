@@ -39,9 +39,9 @@ Deliberately excluded from "open": `tbc`, which `musician_invites` rows are inse
 
 ## The event detail page
 
-[app/admin/events/[id]/page.tsx](../../app/admin/events/[id]/page.tsx) (~820 lines) is a server component that fetches the event plus everything joined to it, and renders a tabbed client shell with 12 tabs:
+[app/admin/events/[id]/page.tsx](../../app/admin/events/[id]/page.tsx) (~820 lines) is a server component that fetches the event plus everything joined to it, and renders a tabbed client shell with 13 tabs:
 
-`information | musicians | quotes | requests | set-lists | contract | invoices | calendar | travel | av | activity | comments`
+`information | musicians | quotes | requests | set-lists | contract | invoices | calendar | travel | av | emails | activity | comments`
 
 | Tab | Component | Covered in |
 |---|---|---|
@@ -55,6 +55,7 @@ Deliberately excluded from "open": `tbc`, which `musician_invites` rows are inse
 | Calendar | [CalendarNotesSection.tsx](../../app/admin/events/[id]/CalendarNotesSection.tsx) | this doc |
 | Travel | [TravelDetailsForm.tsx](../../app/admin/events/[id]/TravelDetailsForm.tsx), [JourneyDetailsCard.tsx](../../app/admin/events/[id]/JourneyDetailsCard.tsx), [TravelExpensesTable.tsx](../../app/admin/events/[id]/TravelExpensesTable.tsx) | this doc |
 | AV | [AvSection.tsx](../../app/admin/events/[id]/AvSection.tsx) → `updateEventAv` in actions.ts | see below |
+| Emails | [EventEmailsTab.tsx](../../app/admin/events/[id]/EventEmailsTab.tsx), reads `email_logs` where `event_id` = this event | [musician-flow.md](musician-flow.md#viewing-sent-emails) |
 | Activity | reads `event_activity_log` | see below |
 | Comments | [CommentsSection.tsx](../../app/admin/events/[id]/CommentsSection.tsx) → `addEventComment` | this doc |
 

@@ -123,6 +123,7 @@ export async function GET(req: NextRequest) {
       await sendEmail({
         type: 'musician_payment_reminder',
         to: ownerEmail,
+        eventId: event?.id ?? null,
         subject,
         html: buildReminderHtml({
           musicianName,

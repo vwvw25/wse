@@ -13,8 +13,11 @@ import {
   updateSlotCascadeTemplate,
   updateSlotCascadeEnabled,
   removeEventMusicianSlot,
+  previewInviteEmail,
 } from './actions'
+import EmailViewerModal from '@/app/admin/components/EmailViewerModal'
 import GigDetailsSummary from './GigDetailsSummary'
+import MusicianNotesEditor from './MusicianNotesEditor'
 import type { GigDetailsInput } from '@/lib/gig-details'
 
 interface Props {
@@ -22,6 +25,7 @@ interface Props {
   eventLabel: string
   eventFood: 'yes' | 'no' | 'tbc' | null
   gigDetails: Omit<GigDetailsInput, 'role' | 'fee'>
+  musicianNotes: string | null
   slots: EventMusician[]
   musicians: Musician[]
   templates: (BandTemplate & { slots: BandTemplateSlot[] })[]
@@ -96,12 +100,39 @@ function SlotRow({
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [availUpdating, setAvailUpdating] = useState(false)
+  const [preview, setPreview] = useState<{ html: string; subject: string; to: string | null } | null>(null)
+  const [previewing, setPreviewing] = useState(false)
   const [, startTransition] = useTransition()
 
   const total = (parseFloat(fee) || 0) + (parseFloat(extra) || 0)
   const invite = slot.latest_invite ?? null
   const emailSentAt = invite?.email_sent_at ? new Date(invite.email_sent_at) : null
   const canSend = !!slot.musician_id
+
+  async function handlePreview() {
+    setPreviewing(true)
+    setSendError(null)
+    const res = await previewInviteEmail(slot.id)
+    setPreviewing(false)
+    if (res.ok) setPreview({ html: res.html, subject: res.subject, to: res.to })
+    else setSendError(res.error)
+  }
+
+  const previewButton = (
+    <button
+      onClick={handlePreview}
+      disabled={!canSend || previewing}
+      title={canSend ? 'See exactly what this musician will be sent' : 'Assign a musician first'}
+      style={{
+        padding: '2px 8px', fontSize: 11, cursor: canSend ? 'pointer' : 'not-allowed',
+        background: 'none', color: 'var(--text-secondary)',
+        border: '0.5px solid var(--border)', borderRadius: 3,
+        fontFamily: 'var(--font)', opacity: canSend ? 1 : 0.4,
+      }}
+    >
+      {previewing ? 'Loading…' : 'Preview'}
+    </button>
+  )
 
   const slotInstrument = slot.instrument.toLowerCase()
   const filteredMusicians = musicians.filter(m => {
@@ -328,6 +359,7 @@ function SlotRow({
             >
               Resend
             </button>
+            {previewButton}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -345,8 +377,18 @@ function SlotRow({
             >
               {sending ? 'Sending…' : 'Send'}
             </button>
+            {previewButton}
             {sendError && <span style={{ fontSize: 11, color: '#dc2626' }}>{sendError}</span>}
           </div>
+        )}
+        {preview && (
+          <EmailViewerModal
+            subject={preview.subject}
+            to={preview.to}
+            banner="Preview — not sent. This is exactly what Send will email; only the yes/no links are placeholders."
+            html={preview.html}
+            onClose={() => setPreview(null)}
+          />
         )}
       </td>
       {/* Fee */}
@@ -544,7 +586,7 @@ function HistoryTab({ slots, musicians }: { slots: EventMusician[]; musicians: M
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
-export default function EventMusiciansClient({ eventId, eventLabel, eventFood, gigDetails, slots, musicians, templates, cascadeTemplates = [] }: Props) {
+export default function EventMusiciansClient({ eventId, eventLabel, eventFood, gigDetails, musicianNotes, slots, musicians, templates, cascadeTemplates = [] }: Props) {
   const [addInstrument, setAddInstrument] = useState('')
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active')
   const [, startTransition] = useTransition()
@@ -726,7 +768,12 @@ export default function EventMusiciansClient({ eventId, eventLabel, eventFood, g
       )}
 
       {/* Gig details summary — copyable for WhatsApp */}
-      {activeTab === 'active' && <GigDetailsSummary details={gigDetails} slots={slots} />}
+      {activeTab === 'active' && (
+        <>
+          <MusicianNotesEditor eventId={eventId} initial={musicianNotes} />
+          <GigDetailsSummary details={gigDetails} notes={musicianNotes} slots={slots} />
+        </>
+      )}
     </div>
   )
 }

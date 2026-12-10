@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { musicianFullName } from '@/types/musicians'
 import { sendEmail } from '@/lib/send-email'
+import { musicianNotesEmailHtml, cleanNotes } from '@/lib/gig-details'
 import { triggerCascade, buildAdminNotificationEmail } from '@/app/api/availability/respond/route'
 
 async function getSiteUrl(): Promise<string> {
@@ -43,6 +44,7 @@ function buildConfirmationEmail({
   lineup,
   sets,
   food,
+  notes,
   dietaryRequirements,
   googleCalUrl,
   icalUrl,
@@ -62,6 +64,7 @@ function buildConfirmationEmail({
   lineup: string | null
   sets: string | null
   food: 'yes' | 'no' | 'tbc'
+  notes?: string | null
   dietaryRequirements: string[]
   googleCalUrl: string
   icalUrl: string
@@ -111,6 +114,8 @@ function buildConfirmationEmail({
           </tr>`).join('')}
         </table>
       </div>
+
+      ${musicianNotesEmailHtml(notes)}
 
       <p style="font-size:13px;color:#374151;margin:0 0 20px;">
         Add this event to your calendar:
@@ -262,6 +267,7 @@ export default async function AvailabilityPage({
           const siteUrl = await getSiteUrl()
           await sendEmail({
             type: 'admin_notification',
+            eventId: event.id as string,
             to: adminEmail,
             subject: `${musicianName} has ${availability === 'yes' ? 'accepted' : 'declined'} — ${formatDate(event.event_date as string | null)}${event.venue_name ? `, ${event.venue_name as string}` : ''}`,
             html: buildAdminNotificationEmail({
@@ -306,6 +312,7 @@ export default async function AvailabilityPage({
 
           await sendEmail({
             type: 'confirmation',
+            eventId: event.id as string,
             to: musician.email as string,
             recipientName: musicianName,
             subject: `Gig confirmed — ${formatDate(event.event_date as string | null)}`,
@@ -324,6 +331,7 @@ export default async function AvailabilityPage({
               lineup: (event.booked_lineup as string | null) ?? null,
               sets: (event.booked_sets as string | null) ?? null,
               food: (event.food as 'yes' | 'no' | 'tbc' | null) ?? 'tbc',
+              notes: (event.musician_notes as string | null) ?? null,
               dietaryRequirements: (musician?.dietary_requirements as string[] | null) ?? [],
               googleCalUrl,
               icalUrl,
@@ -496,6 +504,14 @@ export default async function AvailabilityPage({
               </tbody>
             </table>
           </div>
+
+          {/* Notes for musicians (events.musician_notes) — same as in the emails */}
+          {cleanNotes(event.musician_notes as string | null) && (
+            <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, padding: '14px 20px', marginBottom: 24 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: '#92400e', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Notes</div>
+              <div style={{ fontSize: 13, color: '#111827', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{cleanNotes(event.musician_notes as string | null)}</div>
+            </div>
+          )}
 
           {/* Dietary requirements — shown when food=yes and musician has confirmed */}
           {(event.food as string | null) === 'yes' && responseWas === 'yes' && (

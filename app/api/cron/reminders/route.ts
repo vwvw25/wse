@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase'
 import { musicianFullName } from '@/types/musicians'
 import { sendEmail } from '@/lib/send-email'
+import { musicianNotesEmailHtml } from '@/lib/gig-details'
 import { getBaseUrl } from '@/lib/get-base-url'
 import { logEventActivity } from '@/lib/event-activity'
 
@@ -29,6 +30,7 @@ function buildReminderHtml({
   lineup,
   sets,
   food,
+  notes,
   deadlineAt,
   yesUrl,
   noUrl,
@@ -47,6 +49,7 @@ function buildReminderHtml({
   lineup: string | null
   sets: string | null
   food: 'yes' | 'no' | 'tbc'
+  notes?: string | null
   deadlineAt: Date
   yesUrl: string
   noUrl: string
@@ -124,6 +127,8 @@ function buildReminderHtml({
           </tr>
         </table>
       </div>
+
+      ${musicianNotesEmailHtml(notes)}
 
       <!-- CTA buttons -->
       <table style="width:100%;border-collapse:collapse;">
@@ -218,6 +223,7 @@ export async function GET(req: NextRequest) {
       lineup: event.booked_lineup ?? null,
       sets: event.booked_sets ?? null,
       food: event.food ?? 'tbc',
+      notes: (event.musician_notes as string | null) ?? null,
       deadlineAt,
       yesUrl,
       noUrl,
@@ -230,6 +236,7 @@ export async function GET(req: NextRequest) {
         recipientName: musicianName,
         subject: `Availability reminder — ${formatDate(event.event_date)}`,
         html,
+        eventId: event.id,
       })
 
       // Update the invite row with reminder send result

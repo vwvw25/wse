@@ -6,6 +6,7 @@ import { musicianFullName } from '@/types/musicians'
 import type { Invoice, InvoiceLineItem, InvoiceSettings, Client } from '@/types/invoice'
 import StatusSelect from '../StatusSelect'
 import EventMusiciansClient from './musicians/EventMusiciansClient'
+import EventEmailsTab, { type EventEmailLog } from './EventEmailsTab'
 import CopyEventDetailsButton from './CopyEventDetailsButton'
 import DuplicateEventButton from './DuplicateEventButton'
 import ContractSection from './ContractSection'
@@ -79,7 +80,7 @@ function FullRow({ label, value }: { label: string; value: string | null | undef
   )
 }
 
-type Tab = 'information' | 'musicians' | 'quotes' | 'requests' | 'set-lists' | 'contract' | 'invoices' | 'calendar' | 'travel' | 'av' | 'activity' | 'comments'
+type Tab = 'information' | 'musicians' | 'emails' | 'quotes' | 'requests' | 'set-lists' | 'contract' | 'invoices' | 'calendar' | 'travel' | 'av' | 'activity' | 'comments'
 
 type ActivityEntry = {
   id: string
@@ -134,7 +135,7 @@ export default async function EventDetailPage({
 }) {
   const { id } = await params
   const { tab: tabParam, activityType: activityTypeParam } = await searchParams
-  const tab: Tab = tabParam === 'musicians' ? 'musicians' : tabParam === 'quotes' ? 'quotes' : tabParam === 'requests' ? 'requests' : tabParam === 'set-lists' ? 'set-lists' : tabParam === 'contract' ? 'contract' : tabParam === 'invoices' ? 'invoices' : tabParam === 'calendar' ? 'calendar' : tabParam === 'travel' ? 'travel' : tabParam === 'av' ? 'av' : tabParam === 'activity' ? 'activity' : tabParam === 'comments' ? 'comments' : 'information'
+  const tab: Tab = tabParam === 'musicians' ? 'musicians' : tabParam === 'emails' ? 'emails' : tabParam === 'quotes' ? 'quotes' : tabParam === 'requests' ? 'requests' : tabParam === 'set-lists' ? 'set-lists' : tabParam === 'contract' ? 'contract' : tabParam === 'invoices' ? 'invoices' : tabParam === 'calendar' ? 'calendar' : tabParam === 'travel' ? 'travel' : tabParam === 'av' ? 'av' : tabParam === 'activity' ? 'activity' : tabParam === 'comments' ? 'comments' : 'information'
   const activityType = activityTypeParam ?? 'all'
 
   const supabase = createServiceClient()
@@ -381,6 +382,18 @@ export default async function EventDetailPage({
     activityLog = (activityLogData ?? []) as ActivityEntry[]
   }
 
+  // Fetch emails sent about this event when on the emails tab
+  let eventEmails: EventEmailLog[] = []
+
+  if (tab === 'emails') {
+    const { data: emailsData } = await supabase
+      .from('email_logs')
+      .select('id, created_at, type, recipient_email, recipient_name, subject, status, error_message, html')
+      .eq('event_id', id)
+      .order('created_at', { ascending: false })
+    eventEmails = (emailsData ?? []) as EventEmailLog[]
+  }
+
   // Fetch comments when on the comments tab
   let comments: ActivityEntry[] = []
 
@@ -487,6 +500,7 @@ export default async function EventDetailPage({
         <a href={`/admin/events/${id}?tab=calendar`} style={tabStyle(tab === 'calendar')}>Calendar</a>
         <a href={`/admin/events/${id}?tab=travel`} style={tabStyle(tab === 'travel')}>Travel expenses</a>
         <a href={`/admin/events/${id}?tab=av`} style={tabStyle(tab === 'av')}>AV</a>
+        <a href={`/admin/events/${id}?tab=emails`} style={tabStyle(tab === 'emails')}>Emails</a>
         <a href={`/admin/events/${id}?tab=activity`} style={tabStyle(tab === 'activity')}>Activity</a>
         <a href={`/admin/events/${id}?tab=comments`} style={tabStyle(tab === 'comments')}>Comments</a>
       </div>
@@ -665,6 +679,7 @@ export default async function EventDetailPage({
             sets: event.booked_sets ?? null,
             food: event.food ?? 'tbc',
           }}
+          musicianNotes={(event as unknown as { musician_notes?: string | null }).musician_notes ?? null}
           slots={slots}
           musicians={musicians}
           templates={templates}
@@ -755,6 +770,9 @@ export default async function EventDetailPage({
         </div>
       )}
 
+      {/* ── Emails tab ── */}
+      {tab === 'emails' && <EventEmailsTab logs={eventEmails} />}
+
       {/* ── Activity tab ── */}
       {tab === 'activity' && (
         <div style={{ maxWidth: 720 }}>
@@ -817,7 +835,12 @@ export default async function EventDetailPage({
                             <span style={{ fontWeight: 500 }}>{entry.new_value || '—'}</span>
                           </div>
                         ) : (
-                          <div style={{ fontSize: 13, color: 'var(--text)' }}>{entry.summary}</div>
+                          <div style={{ fontSize: 13, color: 'var(--text)' }}>
+                            {entry.summary}
+                            {/ email sent to /i.test(entry.summary ?? '') && (
+                              <a href={`/admin/events/${id}?tab=emails`} style={{ marginLeft: 8, fontSize: 12, color: 'var(--accent)', textDecoration: 'none' }}>View email →</a>
+                            )}
+                          </div>
                         )}
                         {entry.note && (
                           <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 3, fontStyle: 'italic' }}>

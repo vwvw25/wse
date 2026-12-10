@@ -4,7 +4,7 @@ import { createServiceClient } from '@/lib/supabase'
 import { renderToBuffer, Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer'
 import { invoiceSubtotal, invoiceVatTotal, invoiceTotal } from '@/types/invoice'
 import type { InvoiceLineItem } from '@/types/invoice'
-import { FROM_ADDRESS } from '@/lib/send-email'
+import { FROM_ADDRESS, insertEmailLog } from '@/lib/send-email'
 
 function getResend() { return new Resend(process.env.RESEND_API_KEY) }
 
@@ -237,11 +237,10 @@ export async function POST(
   const pdfBuffer = await buildPdfBuffer(invoice, settings)
   const html = `<div style="font-family:sans-serif;font-size:14px;color:#111827;max-width:600px">${bodyToHtml(body)}</div>`
 
-  const { data: logRow } = await supabase
-    .from('email_logs')
-    .insert({ type: 'invoice', recipient_email: to, subject, status: 'pending', html })
-    .select('id')
-    .single()
+  const logRow = await insertEmailLog(
+    { type: 'invoice', recipient_email: to, subject, status: 'pending', html },
+    (invoice.event_id as string | null) ?? null,
+  )
   const emailLogId = logRow?.id ?? ''
 
   try {

@@ -14,9 +14,13 @@ Slots are created via [app/admin/events/[id]/musicians/actions.ts](../../app/adm
 
 ## Sending an invite
 
-`POST /api/musicians/send-availability` ([route.ts](../../app/api/musicians/send-availability/route.ts)) emails the musician a yes/no link (`/availability/[token]`) built from `event_musicians` + `events` data, and records the invite in `musician_invites`.
+`POST /api/musicians/send-availability` ([route.ts](../../app/api/musicians/send-availability/route.ts)) emails the musician a yes/no link (`/availability/[token]`) built from `event_musicians` + `events` data, and records the invite in `musician_invites`. The email itself is built by `buildInviteEmailForSlot` in [lib/musician-invite-email.ts](../../lib/musician-invite-email.ts).
 
-The email's grey details box (Date → Fee) is built by `buildGigDetailRows` in [lib/gig-details.ts](../../lib/gig-details.ts). The same rows, minus "Your role", appear as a copyable **Gig details summary** under the slot table on the event Musicians tab ([GigDetailsSummary.tsx](../../app/admin/events/[id]/musicians/GigDetailsSummary.tsx)), for WhatsApping a musician before sending a formal request. Fee is per slot, so when slot fees differ a "Fee for" picker chooses which slot's fee is copied. Adding a field to the email box adds it to the summary too.
+**Preview** — each row on the Musicians tab has a Preview button (`previewInviteEmail` in actions.ts) that runs the same `buildInviteEmailForSlot` on the slot's current data and shows the result without sending; only the yes/no link token is a placeholder.
+
+**Notes for musicians** — `events.musician_notes`, edited on the Musicians tab ([MusicianNotesEditor.tsx](../../app/admin/events/[id]/musicians/MusicianNotesEditor.tsx), `updateMusicianNotes`; a plain `events` column, so the events-table trigger logs edits to the Activity feed). Rendered by `musicianNotesEmailHtml` in lib/gig-details.ts under the details box in the invite, reminder (`/api/cron/reminders`) and both confirmation-email builders (`/api/availability/respond` and `/availability/[token]`), on the availability page itself, and in the copyable Gig details summary.
+
+The email's grey details box (Date → Fee) is built by `buildGigDetailRows` in [lib/gig-details.ts](../../lib/gig-details.ts). The same rows, minus "Your role", appear as a copyable **Gig details summary** under the slot table on the event Musicians tab ([GigDetailsSummary.tsx](../../app/admin/events/[id]/musicians/GigDetailsSummary.tsx)), for WhatsApping a musician before sending a formal request (notes are appended to the copied text). Fee is per slot, so when slot fees differ a "Fee for" picker chooses which slot's fee is copied. Adding a field to the email box adds it to the summary too.
 
 ## The musician's response
 
@@ -57,9 +61,15 @@ Separate from availability. `POST /api/musicians/send-onboard` ([route.ts](../..
 | `event_musicians` | slot CRUD, assignment, availability updates, cascade |
 | `musician_invites` | send-availability, respond, cascade |
 | `musicians` | admin CRUD, onboarding form submission |
+| `events.musician_notes` | Musicians tab notes editor |
+| `email_logs` | every musician email (invite, reminder, confirmation, admin notification), via `sendEmail` with `eventId` |
 | `musician_onboarding_tokens` | send-onboard, onboarding submission |
 | `band_templates` / `band_template_slots` | Band Builder admin UI |
 | `cascade_template_musicians` / `preference_orders` | cascade template / preference-order admin UI |
 | `celebration_gifs` | Settings → Celebration GIFs |
-| `event_activity_log` | invite accept/decline, deadline expiry |
+| `event_activity_log` | invite accept/decline, deadline expiry, invite/reminder sent, notes edited |
 | `notifications` | best-effort alert if a response fails to record |
+
+## Viewing sent emails
+
+`sendEmail` ([lib/send-email.ts](../../lib/send-email.ts)) stores every email's HTML in `email_logs`. Passing `eventId` sets `email_logs.event_id`, which lists the email on the event's **Emails** tab ([EventEmailsTab.tsx](../../app/admin/events/[id]/EventEmailsTab.tsx)), where clicking a row shows exactly what was sent. Every event-scoped sender passes it: invite, reminder, confirmation, admin notification, musician payment reminder, and both invoice senders (the manual one at `/api/admin/invoices/[id]/send` inserts its log via `insertEmailLog`). Activity rows saying "… email sent to …" link to the Emails tab. The quote email (`/api/send-quote`) bypasses `sendEmail` and isn't logged at all. A new email about an event should go through `sendEmail` with `eventId`, or it won't appear on the tab.

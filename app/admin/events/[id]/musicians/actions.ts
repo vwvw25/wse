@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase'
 import type { MusicianAvailability } from '@/types/musicians'
+import { INVITE_SLOT_SELECT, buildInviteEmailForSlot } from '@/lib/musician-invite-email'
 
 function paths(eventId: string) {
   revalidatePath(`/admin/events/${eventId}/musicians`)
@@ -128,4 +129,28 @@ export async function removeEventMusicianSlot(slotId: string, eventId: string) {
   const supabase = createServiceClient()
   await supabase.from('event_musicians').delete().eq('id', slotId)
   paths(eventId)
+}
+
+// Notes for musicians — included in the invite, reminder and confirmation emails
+export async function updateMusicianNotes(eventId: string, notes: string) {
+  const supabase = createServiceClient()
+  const next = notes.trim() ? notes.trim() : null
+  // Plain top-level events column: the events-table trigger logs the change
+  // to the Activity feed, so no logEventActivity call here (it would duplicate).
+  const { error } = await supabase.from('events').update({ musician_notes: next }).eq('id', eventId)
+  if (error) return { ok: false, error: error.message }
+  paths(eventId)
+  revalidatePath(`/admin/events/${eventId}`)
+  return { ok: true }
+}
+
+// Exactly the invite email Send would produce for this slot right now
+// (same builder; only the yes/no link token is a placeholder).
+export async function previewInviteEmail(slotId: string) {
+  const supabase = createServiceClient()
+  const { data: slot } = await supabase.from('event_musicians').select(INVITE_SLOT_SELECT).eq('id', slotId).single()
+  if (!slot) return { ok: false as const, error: 'Slot not found' }
+  const baseUrl = (process.env.SITE_URL ?? '').replace(/\/$/, '')
+  const { html, subject, to } = buildInviteEmailForSlot(slot, { baseUrl, token: 'PREVIEW', sentAt: new Date() })
+  return { ok: true as const, html, subject, to }
 }

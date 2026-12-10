@@ -26,6 +26,7 @@ export async function sendEmail({
   subject,
   html,
   from = FROM_ADDRESS,
+  eventId,
 }: {
   type: EmailType
   to: string
@@ -33,22 +34,20 @@ export async function sendEmail({
   subject: string
   html: string
   from?: string
+  /** The event this email is about — lists it on that event's Emails tab. */
+  eventId?: string | null
 }): Promise<{ ok: boolean; emailLogId: string }> {
   const supabase = createServiceClient()
 
   // Write pending row before attempting send, storing html for later viewing
-  const { data: logRow } = await supabase
-    .from('email_logs')
-    .insert({
-      type,
-      recipient_email: to,
-      recipient_name: recipientName ?? null,
-      subject,
-      status: 'pending',
-      html,
-    })
-    .select('id')
-    .single()
+  const logRow = await insertEmailLog({
+    type,
+    recipient_email: to,
+    recipient_name: recipientName ?? null,
+    subject,
+    status: 'pending',
+    html,
+  }, eventId)
 
   const emailLogId = logRow?.id ?? ''
 
@@ -79,4 +78,23 @@ export async function sendEmail({
 
     return { ok: false, emailLogId }
   }
+}
+
+/**
+ * Insert an email_logs row, tagged with its event when there is one. If the
+ * event_id column isn't there yet (migration not run), log without it rather
+ * than lose the record of the email.
+ */
+export async function insertEmailLog(
+  row: Record<string, unknown>,
+  eventId?: string | null,
+): Promise<{ id: string } | null> {
+  const supabase = createServiceClient()
+  if (eventId) {
+    const { data, error } = await supabase.from('email_logs').insert({ ...row, event_id: eventId }).select('id').single()
+    if (!error) return data
+    console.error('email_logs insert with event_id failed, retrying without:', error.message)
+  }
+  const { data } = await supabase.from('email_logs').insert(row).select('id').single()
+  return data
 }

@@ -9,7 +9,7 @@ For *why* a piece of the data model looks the way it does, see [../decisions](..
 | [quote-flow.md](quote-flow.md) | Enquiry → priced quote → sent → accepted/versioned |
 | [event-flow.md](event-flow.md) | The `events` record itself: creation, status pipeline, detail-page tabs, activity log |
 | [invoicing-flow.md](invoicing-flow.md) | Client invoices (WSE bills the client) and musician invoices (musician bills WSE) |
-| [musician-flow.md](musician-flow.md) | Slot assignment, availability invites, automatic cascade to backup musicians, onboarding |
+| [musician-flow.md](musician-flow.md) | Slot assignment, availability invites (preview, notes for musicians), automatic cascade to backup musicians, onboarding, viewing sent emails per event |
 | [email-agent-flow.md](email-agent-flow.md) | Gmail ingestion → triage → issues, the CEO/accounts agents, email-to-quote |
 | [assets-flow.md](assets-flow.md) | Asset library → named bundles → email-ready copy block (agent promo/doc requests) |
 

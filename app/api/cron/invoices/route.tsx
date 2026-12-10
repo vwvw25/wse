@@ -250,6 +250,7 @@ export async function GET(req: NextRequest) {
       await sendEmail({
         type: 'invoice',
         to: toEmail,
+        eventId: inv.event_id as string,
         subject: `Invoice ${inv.number} — Ward Smith Entertainment`,
         html: `
           <p>Hi,</p>
