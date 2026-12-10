@@ -4,15 +4,8 @@ import { musicianFullName } from '@/types/musicians'
 import { sendEmail } from '@/lib/send-email'
 import { getBaseUrl } from '@/lib/get-base-url'
 import { logEventActivity } from '@/lib/event-activity'
+import { buildGigDetailRows, formatGigDate as formatDate } from '@/lib/gig-details'
 
-function formatDate(d: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
-function formatTime(t: string | null) {
-  return t ?? '—'
-}
 
 function deadlineText(sentAt: Date, deadlineHours: number) {
   const deadline = new Date(sentAt.getTime() + deadlineHours * 60 * 60 * 1000)
@@ -82,50 +75,10 @@ function buildEmailHtml({
       <!-- Event details -->
       <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:20px;margin-bottom:24px;">
         <table style="width:100%;border-collapse:collapse;">
-          <tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;width:110px;">Date</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${formatDate(eventDate)}</td>
-          </tr>
-          ${venueName ? `<tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Venue</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${venueName}${location ? `, ${location}` : ''}</td>
-          </tr>` : ''}
-          ${venueAddress ? `<tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Address</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${venueAddress}</td>
-          </tr>` : ''}
-          <tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Arrival</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${formatTime(arrivalTime)}</td>
-          </tr>
-          <tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Start / Finish</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${formatTime(startTime)} – ${formatTime(finishTime)}</td>
-          </tr>
-          ${band ? `<tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Band</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${band}</td>
-          </tr>` : ''}
-          ${lineup ? `<tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Line-up</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${lineup}</td>
-          </tr>` : ''}
-          ${sets ? `<tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Sets</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${sets}</td>
-          </tr>` : ''}
-          <tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Food</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;">${food === 'yes' ? 'Yes' : food === 'no' ? 'No' : 'TBC'}</td>
-          </tr>
-          <tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Your role</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;font-weight:600;">${instrument}</td>
-          </tr>
-          <tr>
-            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;">Fee</td>
-            <td style="padding:5px 0;font-size:13px;color:#111827;font-weight:600;">£${fee.toFixed(2)}</td>
-          </tr>
+          ${buildGigDetailRows({ eventDate, venueName, venueAddress, location, arrivalTime, startTime, finishTime, band, lineup, sets, food, role: instrument, fee }).map((r, i) => `<tr>
+            <td style="padding:5px 0;font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;${i === 0 ? 'width:110px;' : ''}">${r.label}</td>
+            <td style="padding:5px 0;font-size:13px;color:#111827;${r.strong ? 'font-weight:600;' : ''}">${r.value}</td>
+          </tr>`).join('\n          ')}
         </table>
       </div>
 

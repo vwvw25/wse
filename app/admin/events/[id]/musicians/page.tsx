@@ -23,7 +23,7 @@ export default async function EventMusiciansPage({ params }: { params: Promise<{
     { data: templateSlotsData },
     { data: cascadeTemplatesData },
   ] = await Promise.all([
-    supabase.from('events').select('id, agency_name, agent_name, event_date, food').eq('id', id).single(),
+    supabase.from('events').select('id, agency_name, agent_name, event_date, food, venue_name, venue_address, location, arrival_time, start_time, finish_time, booked_lineup, booked_sets, booked_template:band_templates!booked_band_template_id(name)').eq('id', id).single(),
     supabase.from('event_musicians').select('*, invites:musician_invites(*)').eq('event_id', id).order('date_added').order('id'),
     supabase.from('musicians').select('*').order('first_name').order('last_name'),
     supabase.from('band_templates').select('*').order('name'),
@@ -33,7 +33,7 @@ export default async function EventMusiciansPage({ params }: { params: Promise<{
 
   if (!eventData) notFound()
 
-  const event = eventData as Pick<EventRecord, 'id' | 'agency_name' | 'agent_name' | 'event_date' | 'food'>
+  const event = eventData as unknown as Pick<EventRecord, 'id' | 'agency_name' | 'agent_name' | 'event_date' | 'food' | 'venue_name' | 'venue_address' | 'location' | 'arrival_time' | 'start_time' | 'finish_time' | 'booked_lineup' | 'booked_sets'> & { booked_template: { name: string } | null }
   const slots = (slotsData ?? []) as EventMusician[]
   const musicians = (musiciansData ?? []) as Musician[]
   const templates = (templatesData ?? []) as BandTemplate[]
@@ -115,6 +115,19 @@ export default async function EventMusiciansPage({ params }: { params: Promise<{
         eventId={id}
         eventLabel={eventLabel}
         eventFood={event.food ?? null}
+        gigDetails={{
+          eventDate: event.event_date,
+          venueName: event.venue_name,
+          venueAddress: event.venue_address,
+          location: event.location,
+          arrivalTime: event.arrival_time,
+          startTime: event.start_time,
+          finishTime: event.finish_time,
+          band: event.booked_template?.name ?? null,
+          lineup: event.booked_lineup ?? null,
+          sets: event.booked_sets ?? null,
+          food: event.food ?? 'tbc',
+        }}
         slots={enrichedSlots}
         musicians={musicians}
         templates={templatesWithSlots}

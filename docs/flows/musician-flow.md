@@ -16,6 +16,8 @@ Slots are created via [app/admin/events/[id]/musicians/actions.ts](../../app/adm
 
 `POST /api/musicians/send-availability` ([route.ts](../../app/api/musicians/send-availability/route.ts)) emails the musician a yes/no link (`/availability/[token]`) built from `event_musicians` + `events` data, and records the invite in `musician_invites`.
 
+The email's grey details box (Date → Fee) is built by `buildGigDetailRows` in [lib/gig-details.ts](../../lib/gig-details.ts). The same rows, minus "Your role", appear as a copyable **Gig details summary** under the slot table on the event Musicians tab ([GigDetailsSummary.tsx](../../app/admin/events/[id]/musicians/GigDetailsSummary.tsx)), for WhatsApping a musician before sending a formal request. Fee is per slot, so when slot fees differ a "Fee for" picker chooses which slot's fee is copied. Adding a field to the email box adds it to the summary too.
+
 ## The musician's response
 
 [app/availability/[token]/page.tsx](../../app/availability/[token]/page.tsx) is the public page a musician lands on. Clicking yes/no posts to `POST /api/availability/respond` ([route.ts](../../app/api/availability/respond/route.ts)) — the most stateful route in this flow:

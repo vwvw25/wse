@@ -652,6 +652,19 @@ export default async function EventDetailPage({
           eventId={id}
           eventLabel={title}
           eventFood={event.food ?? null}
+          gigDetails={{
+            eventDate: event.event_date,
+            venueName: event.venue_name,
+            venueAddress: event.venue_address,
+            location: event.location,
+            arrivalTime: event.arrival_time,
+            startTime: event.start_time,
+            finishTime: event.finish_time,
+            band: (event as unknown as { booked_template?: { name: string } | null }).booked_template?.name ?? null,
+            lineup: event.booked_lineup ?? null,
+            sets: event.booked_sets ?? null,
+            food: event.food ?? 'tbc',
+          }}
           slots={slots}
           musicians={musicians}
           templates={templates}

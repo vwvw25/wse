@@ -14,11 +14,14 @@ import {
   updateSlotCascadeEnabled,
   removeEventMusicianSlot,
 } from './actions'
+import GigDetailsSummary from './GigDetailsSummary'
+import type { GigDetailsInput } from '@/lib/gig-details'
 
 interface Props {
   eventId: string
   eventLabel: string
   eventFood: 'yes' | 'no' | 'tbc' | null
+  gigDetails: Omit<GigDetailsInput, 'role' | 'fee'>
   slots: EventMusician[]
   musicians: Musician[]
   templates: (BandTemplate & { slots: BandTemplateSlot[] })[]
@@ -541,7 +544,7 @@ function HistoryTab({ slots, musicians }: { slots: EventMusician[]; musicians: M
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
-export default function EventMusiciansClient({ eventId, eventLabel, eventFood, slots, musicians, templates, cascadeTemplates = [] }: Props) {
+export default function EventMusiciansClient({ eventId, eventLabel, eventFood, gigDetails, slots, musicians, templates, cascadeTemplates = [] }: Props) {
   const [addInstrument, setAddInstrument] = useState('')
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active')
   const [, startTransition] = useTransition()
@@ -721,6 +724,9 @@ export default function EventMusiciansClient({ eventId, eventLabel, eventFood, s
           )}
         </div>
       )}
+
+      {/* Gig details summary — copyable for WhatsApp */}
+      {activeTab === 'active' && <GigDetailsSummary details={gigDetails} slots={slots} />}
     </div>
   )
 }
