@@ -586,6 +586,8 @@ export default async function EventDetailPage({
               initialBandSize={event.booked_band_size}
               initialSets={event.booked_sets}
               initialFee={event.booked_fee}
+              initialSetTimes={(event as unknown as { set_times?: string | null }).set_times ?? null}
+              initialSoundcheck={(event as unknown as { soundcheck_time?: string | null }).soundcheck_time ?? null}
             />
           </Section>
 

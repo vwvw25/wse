@@ -59,6 +59,8 @@ Deliberately excluded from "open": `tbc`, which `musician_invites` rows are inse
 | Activity | reads `event_activity_log` | see below |
 | Comments | [CommentsSection.tsx](../../app/admin/events/[id]/CommentsSection.tsx) → `addEventComment` | this doc |
 
+The **Booking details** card on the Information tab ([BookingDetailsSection.tsx](../../app/admin/events/[id]/BookingDetailsSection.tsx) → `updateBookingDetails`) saves `booked_band_size`, `booked_sets`, `booked_fee`, `soundcheck_time` ("HH:MM" text, like the other times) and `set_times` (long-form set times) together on blur; all plain `events` columns, so the trigger logs changes to Activity.
+
 The **information** tab edit path ([EditEventForm.tsx](../../app/admin/events/[id]/edit/EditEventForm.tsx)) autosaves on debounced field change via `updateEvent` in [actions.ts](../../app/admin/events/actions.ts) — it never redirects, since the user is expected to stay on the page through the whole editing session.
 
 ### Contract review

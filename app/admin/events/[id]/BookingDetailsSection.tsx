@@ -16,28 +16,36 @@ export default function BookingDetailsSection({
   initialBandSize,
   initialSets,
   initialFee,
+  initialSetTimes,
+  initialSoundcheck,
 }: {
   eventId: string
   initialBandSize: string | null
   initialSets: string | null
   initialFee: number | null
+  initialSetTimes: string | null
+  initialSoundcheck: string | null
 }) {
   const router = useRouter()
   const [bandSize, setBandSize] = useState(initialBandSize ?? '')
   const [sets, setSets] = useState(initialSets ?? '')
   const [fee, setFee] = useState(initialFee != null ? String(initialFee) : '')
+  const [setTimes, setSetTimes] = useState(initialSetTimes ?? '')
+  const [soundcheck, setSoundcheck] = useState(initialSoundcheck ?? '')
   const [saving, startTransition] = useTransition()
   const [savedAt, setSavedAt] = useState<number | null>(null)
   const savedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Track the values already persisted, so blur only saves when something actually changed
-  const lastSaved = useRef({ bandSize: bandSize, sets: sets, fee: fee })
+  const lastSaved = useRef({ bandSize: bandSize, sets: sets, fee: fee, setTimes: setTimes, soundcheck: soundcheck })
 
-  function handleBlur(next: { bandSize: string; sets: string; fee: string }) {
+  function handleBlur(next: { bandSize: string; sets: string; fee: string; setTimes: string; soundcheck: string }) {
     if (
       next.bandSize === lastSaved.current.bandSize &&
       next.sets === lastSaved.current.sets &&
-      next.fee === lastSaved.current.fee
+      next.fee === lastSaved.current.fee &&
+      next.setTimes === lastSaved.current.setTimes &&
+      next.soundcheck === lastSaved.current.soundcheck
     ) return
 
     lastSaved.current = next
@@ -46,6 +54,8 @@ export default function BookingDetailsSection({
         booked_band_size: next.bandSize.trim() || null,
         booked_sets: next.sets.trim() || null,
         booked_fee: next.fee ? parseFloat(next.fee) : null,
+        set_times: next.setTimes.trim() || null,
+        soundcheck_time: next.soundcheck || null,
       })
       setSavedAt(Date.now())
       if (savedTimeout.current) clearTimeout(savedTimeout.current)
@@ -61,7 +71,7 @@ export default function BookingDetailsSection({
 
   return (
     <div style={{ padding: '12px 0' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0 24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0 24px' }}>
         <div>
           <label style={labelStyle}>Band size booked</label>
           <input
@@ -69,7 +79,7 @@ export default function BookingDetailsSection({
             placeholder="e.g. 5-piece"
             value={bandSize}
             onChange={e => setBandSize(e.target.value)}
-            onBlur={() => handleBlur({ bandSize, sets, fee })}
+            onBlur={() => handleBlur({ bandSize, sets, fee, setTimes, soundcheck })}
           />
         </div>
         <div>
@@ -79,7 +89,17 @@ export default function BookingDetailsSection({
             placeholder="e.g. 2 × 45 min"
             value={sets}
             onChange={e => setSets(e.target.value)}
-            onBlur={() => handleBlur({ bandSize, sets, fee })}
+            onBlur={() => handleBlur({ bandSize, sets, fee, setTimes, soundcheck })}
+          />
+        </div>
+        <div>
+          <label style={labelStyle}>Sound check</label>
+          <input
+            style={inputStyle}
+            type="time"
+            value={soundcheck}
+            onChange={e => setSoundcheck(e.target.value)}
+            onBlur={() => handleBlur({ bandSize, sets, fee, setTimes, soundcheck })}
           />
         </div>
         <div>
@@ -94,10 +114,20 @@ export default function BookingDetailsSection({
               placeholder="0.00"
               value={fee}
               onChange={e => setFee(e.target.value)}
-              onBlur={() => handleBlur({ bandSize, sets, fee })}
+              onBlur={() => handleBlur({ bandSize, sets, fee, setTimes, soundcheck })}
             />
           </div>
         </div>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <label style={labelStyle}>Set times</label>
+        <textarea
+          style={{ ...inputStyle, height: 'auto', minHeight: 110, padding: '8px', lineHeight: 1.5, resize: 'vertical' }}
+          placeholder={'e.g.\n19:30–20:15  Set 1\n20:15–21:00  Dinner\n21:00–22:00  Set 2'}
+          value={setTimes}
+          onChange={e => setSetTimes(e.target.value)}
+          onBlur={() => handleBlur({ bandSize, sets, fee, setTimes, soundcheck })}
+        />
       </div>
       {(saving || savedAt) && (
         <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 8 }}>

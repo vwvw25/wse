@@ -231,7 +231,7 @@ export async function resolveContractFlag(eventId: string, fieldKey: string) {
 
 export async function updateBookingDetails(
   eventId: string,
-  data: { booked_band_size: string | null; booked_sets: string | null; booked_fee: number | null }
+  data: { booked_band_size: string | null; booked_sets: string | null; booked_fee: number | null; set_times: string | null; soundcheck_time: string | null }
 ) {
   const supabase = createServiceClient()
   await supabase.from('events').update(data).eq('id', eventId)
@@ -272,7 +272,7 @@ const DUPLICATED_EVENT_COLUMNS = [
   'event_date', 'event_type', 'venue_name', 'venue_postcode', 'venue_address', 'location',
   'arrival_time', 'start_time', 'finish_time', 'load_out_time', 'guests',
   'request_details', 'food', 'food_notes', 'dress_code', 'dress_code_template_id', 'id_required',
-  'booked_band_template_id', 'booked_lineup', 'booked_sets', 'booked_band_size', 'booked_fee',
+  'booked_band_template_id', 'booked_lineup', 'booked_sets', 'set_times', 'soundcheck_time', 'booked_band_size', 'booked_fee',
   'av_provided_by', 'av_rider_id', 'av_setup_id',
   'travel_method', 'parking_type', 'round_trip_miles', 'congestion_charge_required',
 ].join(', ')
